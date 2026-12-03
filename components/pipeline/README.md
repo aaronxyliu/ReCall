@@ -47,7 +47,7 @@ The pipeline JSON has `recovery`, `models`, `graph`, `modules`, and optional `bu
 ```json
 {
   "recovery": {
-    "minFeatures": 10,
+    "minFeatures": 1,
     "featureMetric": "propertyOperations",
     "minAnchors": 3,
     "libraryGate": false,
@@ -64,7 +64,7 @@ The pipeline JSON has `recovery`, `models`, `graph`, `modules`, and optional `bu
   "models": {
     "endpoint": "http://127.0.0.1:11434",
     "embeddingModel": "qwen3-embedding:0.6b",
-    "validationModel": "qwen3.5:27b",
+    "validationModel": "qwen3.8-27b",
     "thinking": false,
     "temperature": 0,
     "seed": 42,

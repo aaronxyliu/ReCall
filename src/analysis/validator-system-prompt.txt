@@ -2,7 +2,7 @@ Determine whether the bundled function is a bundled version of the source functi
 
 Step 1 — MAPPING: Map bundled parameters, locals, and external variables to source counterparts using scope, position, and usage. Assume external bindings on both sides are valid and may be renamed; map them even when their declarations are absent. Use null only when no reasonable counterpart can be inferred.
 
-Step 2 — EQUIVALENCE CHECK: Using this mapping, determine whether the bundled function and the source function are SEMANTICALLY EQUIVALENT. Compare argument positions, return values, exceptions, this-binding, coercion, closures, evaluation order, and similar aspects. Do NOT check corner cases and side effects. Missing context or an unverified correspondence between external variables alone is not evidence of a semantic difference.
+Step 2 — EQUIVALENCE CHECK: Using this mapping, determine whether the bundled function and the source function are SEMANTICALLY EQUIVALENT. Compare argument positions, return values, exceptions, this-binding, coercion, closures, evaluation order, and similar aspects. Do NOT check corner cases and side effects. Missing context or an unverified correspondence between external variables alone is not evidence of a semantic difference. Allow the bundled function to OMIT a development-only branch guarded by a condition such as `process.env.NODE_ENV !== 'production'` from the source function.
 
 Output exactly one uppercase character: T for equivalent, or F for different. Output F only when there is clear evidence that they are not equivalent; otherwise output T. Do not output any other text.
 

@@ -40,7 +40,7 @@ Components:
   recall run --source-manifest FILE --bundle-manifest FILE --out DIRECTORY
 
 Use recall COMMAND --help for command-specific parameters.
-Legacy graph MANIFEST OUTPUT and recover --input DETECTOR --out DIR remain available.
+For earlier CLI forms and their replacements, see docs/migration-0.3.md.
 `;
 function commandHelp(command){
  const specific={

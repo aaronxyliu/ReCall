@@ -13,7 +13,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#usage">Usage</a> ·
-  <a href="#outputs">Outputs</a> ·
+  <a href="#choosing-a-validation-model">Model selection</a> ·
   <a href="#documentation">Documentation</a>
 </p>
 
@@ -21,10 +21,42 @@
 
 ReCall links functions in supplied production bundles to their original library implementations. It uses inexpensive structural matches first, then spends embedding and validator requests on candidates supported by corresponding graph relationships.
 
-- **AST before embeddings.** The first AST shape match is promoted immediately, with no embedding or validator request for that target search.
-- **Relationship-aware candidates.** After an AST miss, require matching edge kinds and directions around an accepted pair before ranking candidates.
-- **Explicit analysis boundaries.** Source relationships stay inside a library instance; bundle relationships can cross supplied chunks. Recovery consumes no source maps or GT labels.
-- **Inspectable execution.** Save inputs, graphs, predictions, diagnostics, resolved configuration and resumable checkpoints.
+## Quick start
+
+Install **Node.js 24+** and npm. Run the bundled example from the repository root. Its preparation step runs locally.
+
+```sh
+npm ci
+node bin/recall.mjs recover examples/minimal/bundle \
+  --references examples/minimal/source \
+  --config examples/minimal/config.json \
+  --prepare-only --out outputs/demo
+```
+
+### Inspect the result
+
+Open `outputs/demo/anchors.json`. Its `matches` array contains two initial source–bundle pairs. The run status in `outputs/demo/status.json` should be `prepared`.
+
+To continue through recovery, start an Ollama-compatible endpoint serving the configured models and resume the same run.
+
+```sh
+node bin/recall.mjs recover examples/minimal/bundle \
+  --references examples/minimal/source \
+  --config examples/minimal/config.json \
+  --resume --out outputs/demo
+```
+
+After recovery, inspect `outputs/demo/recovered-functions.json` for the source–bundle mappings. Use a new output directory after changing implementation, inputs, or model settings. Preserve existing results for reproducibility.
+
+## Choosing a validation model
+
+![Figure 5. Validator precision, recall, and mean time per pair.](docs/assets/validator-selection.png)
+
+Figure 5 compares six local validators on the same 10,749 labeled source–bundle pairs on an RTX 4090. The default **Qwen3.8-27B** had the highest local recall (98.64%) at 94.10% precision. **Gemma 4 26B-A4B-IT** had the highest local precision (96.81%) and recovered 78.87% of true matches. For lower latency, **Qwen3.5-4B** averaged 0.258 s per pair at 84.37% precision, while **Mellum2.1-12B-A2.5B** averaged 0.263 s at 91.10% precision.
+
+Qwen3.8-27B latency comes from the recovery run. The other five local latencies come from the standalone benchmark. The hosted GPT-6.2-Sol result uses an earlier sample of 3,617 pairs and includes network time.
+
+To switch validators, pass `--validation-model NAME` or set `models.validationModel` to the model name served by your Ollama-compatible endpoint.
 
 ## How it works
 
@@ -38,38 +70,6 @@ ReCall links functions in supplied production bundles to their original library 
 6. **Repeat.** Each accepted pair claims both functions across all chunks and library scopes. Continue propagation until a fixed point or configured budget limit.
 
 AST matching is a heuristic: identical bodies and renamed external bindings can hide different original identities. Relationship filtering can also exclude valid pairs when transformations change graph structure. See [configuration and limitations](docs/configuration.md).
-
-<details>
-<summary>Original workflow artwork</summary>
-
-The original illustration is restored unchanged. It documents the earlier top-five workflow; the diagram above describes the current AST-first, top-three implementation.
-
-![Original ReCall workflow illustration](docs/assets/pipeline-workflow-b-prime.png)
-
-</details>
-
-## Quick start
-
-Requires **Node.js 24+**, npm, and an Ollama-compatible service for model recovery.
-
-```sh
-npm ci
-node bin/recall.mjs recover examples/minimal/bundle \
-  --references examples/minimal/source \
-  --config examples/minimal/config.json \
-  --prepare-only --out outputs/demo
-```
-
-Preparation parses inputs, extracts features, and builds graphs without model calls. The example produces one POG anchor. Continue with the configured models:
-
-```sh
-node bin/recall.mjs recover examples/minimal/bundle \
-  --references examples/minimal/source \
-  --config examples/minimal/config.json \
-  --resume --out outputs/demo
-```
-
-Use a new output directory after changing implementation, inputs, or model settings. Preserve existing results for reproducibility.
 
 ## Usage
 
@@ -90,10 +90,10 @@ Use the same source bytes, original function spans, package identities and suppl
 | Setting | Default |
 |---|---|
 | Embedding | `qwen3-embedding:0.6b` |
-| Validation | `qwen3.5:27b`, thinking off |
+| Validation | `qwen3.8-27b`, thinking off |
 | Endpoint | `http://127.0.0.1:11434` |
 | Library identification gate | Disabled |
-| Initial anchors | POG equality, at least 10 property operations |
+| Initial anchors | POG equality, at least one property operation |
 | AST precheck | Before embeddings; first matching candidate accepted |
 | Relationship filter | Same edge kind and direction after an AST miss |
 | Ranked validation | Top 3; stop at first acceptance |
@@ -104,9 +104,15 @@ Use the same source bytes, original function spans, package identities and suppl
 
 Simulation in **ReCall Exp** retains real embeddings and substitutes GT decisions only for model validation. Ordinary ReCall uses real validation; matching settings do not guarantee simulation scores. AST equality is a heuristic, not proof of unique origin.
 
-Relationship-aware pruning is enabled by default; the old unfiltered path is removed. See [fast-validation.config.json](examples/fast-validation.config.json) and the [configuration tradeoffs](docs/configuration.md#relationship-pruning-before-model-validation).
+For runs with supplied references, use [known-reference.config.json](examples/known-reference.config.json). The older filename [fast-validation.config.json](examples/fast-validation.config.json) is a compatibility alias for the same settings.
 
 Enable `recovery.libraryGate:true` explicitly to require the library anchor threshold. Catalog discovery independently applies its identification threshold. Neither option relaxes source isolation.
+
+## Outputs
+
+Runs save resolved configuration, inventories, anchors, module maps, graphs, recovery decisions and status under the requested output directory. Inspect `status.json`, `resolved-config.json` and `recovery.json`. Promotions are predictions; recovery rate requires separate ground-truth evaluation.
+
+The validator prompt is [validator-system-prompt.txt](src/analysis/validator-system-prompt.txt). Requests and digest-keyed caches are implemented in [models.mjs](components/pipeline/models.mjs).
 
 ## Development
 
@@ -129,12 +135,6 @@ Enable `recovery.libraryGate:true` explicitly to require the library anchor thre
 Historical scripts and obsolete validation records live outside the runtime repository. Generated outputs, caches and node_modules are Git-ignored; existing local experiment outputs are preserved.
 
 Source resolution does not follow inter-library calls. Bundle resolution can follow cross-module and cross-chunk relationships among supplied files. ReCall does not automatically discover every runtime-loaded chunk. Use the [optional capture workflow](docs/capture-workflow.md) to prepare browser captures.
-
-## Outputs
-
-Runs save resolved configuration, inventories, anchors, module maps, graphs, recovery decisions and status under the requested output directory. Inspect `status.json`, `resolved-config.json` and `recovery.json`. Promotions are predictions; recovery rate requires separate ground-truth evaluation.
-
-The validator prompt is [validator-system-prompt.txt](src/analysis/validator-system-prompt.txt). Requests and digest-keyed caches are implemented in [models.mjs](components/pipeline/models.mjs).
 
 ## Tests
 

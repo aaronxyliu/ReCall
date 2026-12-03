@@ -34,7 +34,7 @@ for (const verdict of ['T','F']) test(`rank order applies AST then semantic (${v
  const {createModelClient}=await import('../components/pipeline/models.mjs');
  const previous=globalThis.fetch;let chats=0;
  globalThis.fetch=async(url,options)=>({ok:true,json:async()=>{
-  if(url.endsWith('/tags'))return {models:[{name:'qwen3-embedding:0.6b',digest:'e'},{name:'qwen3.5:27b',digest:'v'}]};
+  if(url.endsWith('/tags'))return {models:[{name:'qwen3-embedding:0.6b',digest:'e'},{name:'qwen3.8-27b',digest:'v'}]};
   if(url.endsWith('/embed'))return {embeddings:JSON.parse(options.body).input.map(()=>[1,1])};
   chats++;return {message:{content:verdict}};
  }});

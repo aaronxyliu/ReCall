@@ -60,7 +60,7 @@ test('adapter contract rejects malformed third-party registration output',async(
 
 test('checkpoint continuation matches uninterrupted recovery and rejects incompatible graphs/settings/models',async()=>{
  const {preparePipeline,recoverFunctions}=await import('../components/pipeline/index.mjs');
- const source=extractFeatures(fileURLToPath(new URL('source.json',example))),bundle=extractFeatures(fileURLToPath(new URL('bundle.json',example))),config={recovery:{minAnchors:1},graph:{siblingWindow:0,includeContainment:false}},p=preparePipeline({source,bundle,config});
+ const source=extractFeatures(fileURLToPath(new URL('source.json',example))),bundle=extractFeatures(fileURLToPath(new URL('bundle.json',example))),config={recovery:{minFeatures:10,minAnchors:1},graph:{siblingWindow:0,includeContainment:false}},p=preparePipeline({source,bundle,config});
  const model=()=>({config:{provider:'fixture'},modelDigests:{validation:'same'},async metadata(){return this.modelDigests},async embed(xs){return xs.map(()=>[1,1])},async validate({source,bundle}){return {verdict:/function h\(/.test(bundle.code)&&/function helper\(/.test(source.code)?'accept':'reject'}}});
  const first=await recoverFunctions({source,bundle,...p,config:{...p.options,maxValidationCalls:1},models:model()});assert.equal(first.status,'budget-exhausted');
  const resumed=await recoverFunctions({source,bundle,...p,config:p.options,models:model(),resume:JSON.parse(JSON.stringify(first))});
@@ -90,7 +90,7 @@ test('directory CLI completes budget-limited recovery, resumes, exports identiti
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const root=fileURLToPath(new URL('../',import.meta.url)),directory=temp(),configFile=path.join(directory,'recall.json'),output=path.join(directory,'out');
- fs.writeFileSync(configFile,JSON.stringify({recovery:{minAnchors:1},graph:{siblingWindow:0,includeContainment:false},models:{endpoint:`http://127.0.0.1:${server.address().port}`,embeddingModel:'embed:test',validationModel:'validate:test'}}));
+ fs.writeFileSync(configFile,JSON.stringify({recovery:{minFeatures:10,minAnchors:1},graph:{siblingWindow:0,includeContainment:false},models:{endpoint:`http://127.0.0.1:${server.address().port}`,embeddingModel:'embed:test',validationModel:'validate:test'}}));
  const args=['bin/recall.mjs','recover',fileURLToPath(new URL('bundle',example)),'--references',fileURLToPath(new URL('source',example)),'--config',configFile,'--out',output];
  await run(process.execPath,[...args,'--max-validation-calls','1'],{cwd:root});assert.equal(JSON.parse(fs.readFileSync(path.join(output,'status.json'))).status,'budget-exhausted');
  await run(process.execPath,[...args,'--resume','--max-validation-calls','10'],{cwd:root});

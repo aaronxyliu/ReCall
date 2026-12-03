@@ -3,7 +3,7 @@ import {createProject,projectNodes} from '../../src/project.mjs';
 import {measure} from '../../src/analysis/measure.mjs';
 import {inventoryDigest,checkInventory,integer,groups} from '../../src/shared/artifacts.mjs';
 
-export const defaults={minFeatures:10,featureMetric:'propertyOperations',minAnchors:3,uniqueBundle:false};
+export const defaults={minFeatures:1,featureMetric:'propertyOperations',minAnchors:3,uniqueBundle:false};
 export function featureOptions(options={}){
  const o={...defaults,...options};integer(o.minFeatures,'minFeatures',{min:1});integer(o.minAnchors,'minAnchors',{min:1});
  if(!['propertyOperations','graphNodes'].includes(o.featureMetric))throw Error('featureMetric must be propertyOperations or graphNodes');

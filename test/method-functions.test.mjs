@@ -43,6 +43,6 @@ test('formerly discarded method enters ranked candidate list and can receive AST
  const source=extractFeatures({files:[{id:'s',path:'source.js',code:'class A{'+anchor+'connect(x){this.delegate.connect(x)}}',library:{name:'lib',version:'1'}}]});
  const bundle=extractFeatures({files:[{id:'b',path:'bundle.js',code:'class B{'+anchor+'connect(y){this.delegate.connect(y)}}'}]});
  const seen=[],models={config:{provider:'test'},async embed(xs){seen.push(...xs);return xs.map(()=>[1,1])},async validate({source,bundle,minified}){return {verdict:astMatch(source.code,bundle.code,{minifiedSource:minified})?'accept':'reject',validator:'ast'}}};
- const r=await runPipeline({source,bundle,config:{recovery:{libraryGate:false,conflictPolicy:'retain',topK:3},graph:{useModules:false,siblingWindow:2,includeContainment:true}},models});
+ const r=await runPipeline({source,bundle,config:{recovery:{minFeatures:10,libraryGate:false,conflictPolicy:'retain',topK:3},graph:{useModules:false,siblingWindow:2,includeContainment:true}},models});
  const target=bundle.functions.find(f=>f.name==='connect'),candidate=source.functions.find(f=>f.name==='connect');const q=r.recovery.queries.find(q=>q.bundleId===target.id);assert(q);assert(q.candidates.some(c=>c.sourceId===candidate.id));assert(q.checks.some(c=>c.sourceId===candidate.id&&c.verdict==='accept'));assert(!r.recovery.diagnostics.some(d=>d.kind==='source-minification-error'));assert(seen.every(t=>!t.includes('class A')&&!t.includes('class B')&&!t.includes('extends null')));
 });

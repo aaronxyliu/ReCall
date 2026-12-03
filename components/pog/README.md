@@ -18,8 +18,8 @@ From the ReCall repository root, use Node.js 24+ and `npm ci`. No models, browse
 ```sh
 node bin/recall.mjs pog extract --manifest examples/minimal/source.json --out outputs/source.json
 node bin/recall.mjs pog extract --manifest examples/minimal/bundle.json --out outputs/bundle.json
-node bin/recall.mjs pog anchors --source outputs/source.json --bundle outputs/bundle.json --min-features 10 --out outputs/anchors.json
-node bin/recall.mjs pog libraries --source outputs/source.json --bundle outputs/bundle.json --min-features 10 --min-anchors 1 --out outputs/libraries.json
+node bin/recall.mjs pog anchors --source outputs/source.json --bundle outputs/bundle.json --min-features 1 --out outputs/anchors.json
+node bin/recall.mjs pog libraries --source outputs/source.json --bundle outputs/bundle.json --min-features 1 --min-anchors 1 --out outputs/libraries.json
 ```
 
 The example intentionally requires one library anchor; the general default is three. Choose this setting on your configuration-selection data, not from final evaluation labels.
@@ -44,7 +44,7 @@ Paths and allowed roots are relative to the manifest. Per-file `library` can ove
 
 | JSON/API setting | CLI | Default | Meaning |
 |---|---|---:|---|
-| `minFeatures` | `--min-features` | 10 | Minimum feature count on both sides |
+| `minFeatures` | `--min-features` | 1 | Minimum feature count on both sides |
 | `featureMetric` | `--feature-metric` | `propertyOperations` | `propertyOperations` or `graphNodes` |
 | `minAnchors` | `--min-anchors` | 3 | Required distinct matching source functions per library/version |
 | `uniqueBundle` | JSON config | `false` | Require at least one chunk with a unique fingerprint occurrence for library evidence |
@@ -57,7 +57,7 @@ Paths and allowed roots are relative to the manifest. Per-file `library` can ove
 import {extractFeatures, identifyAnchors, identifyLibraries} from './components/pog/index.mjs';
 const source = extractFeatures('examples/minimal/source.json');
 const bundle = extractFeatures('examples/minimal/bundle.json');
-const anchors = identifyAnchors(source, bundle, {minFeatures: 10});
+const anchors = identifyAnchors(source, bundle, {minFeatures: 1});
 const libraries = identifyLibraries(source, bundle, {minAnchors: 1});
 ```
 

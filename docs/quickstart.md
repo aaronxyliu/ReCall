@@ -12,7 +12,7 @@ For local references, provide one package directory or a directory containing se
 node bin/recall.mjs recover ./captured-js --references ./reference-packages --prepare-only --out outputs/my-page
 ```
 
-The default library threshold is three distinct matching reference fingerprints, with at least ten own-body property-operation occurrences per eligible function. Smaller examples may need an explicitly chosen threshold. Do not tune thresholds using final evaluation labels.
+The default library threshold is three distinct matching reference fingerprints, with at least one own-body property operation per eligible function. Smaller examples may need an explicitly chosen threshold. Do not tune thresholds using final evaluation labels.
 
 ## 2. Configure models and inspect preflight
 

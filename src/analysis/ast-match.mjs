@@ -47,10 +47,12 @@ function canonical(code){
  }catch{/* Unsupported syntax/scope is inconclusive; the model remains fallback. */}
  cache.set(code,result);return result;
 }
+export function astMatchSignature(code,{minifiedSource=null}={}){
+ try{return canonical(minifiedSource??minifySourceFunction(code))}
+ catch{return null;}
+}
 export function astMatch(sourceCode,bundleCode,{minifiedSource=null}={}){
- try{
-  const source=canonical(minifiedSource??minifySourceFunction(sourceCode));
-  const bundle=canonical(minifySourceFunction(bundleCode));
-  return source!==null&&bundle!==null&&source===bundle;
- }catch{return false;}
+ const source=astMatchSignature(sourceCode,{minifiedSource});
+ const bundle=astMatchSignature(bundleCode);
+ return source!==null&&bundle!==null&&source===bundle;
 }

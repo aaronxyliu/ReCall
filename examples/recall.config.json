@@ -1,6 +1,6 @@
 {
   "recovery": {
-    "minFeatures": 10,
+    "minFeatures": 1,
     "minAnchors": 3,
     "topK": 3,
     "radius": 1,
@@ -11,7 +11,7 @@
   "models": {
     "endpoint": "http://127.0.0.1:11434",
     "embeddingModel": "qwen3-embedding:0.6b",
-    "validationModel": "qwen3.5:27b",
+    "validationModel": "qwen3.8-27b",
     "thinking": false
   },
   "graph": {

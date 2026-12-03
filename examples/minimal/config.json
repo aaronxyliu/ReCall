@@ -1,6 +1,6 @@
 {
   "recovery": {
-    "minFeatures": 10,
+    "minFeatures": 1,
     "minAnchors": 1,
     "topK": 5,
     "radius": 1,
@@ -14,7 +14,7 @@
   },
   "models": {
     "embeddingModel": "qwen3-embedding:0.6b",
-    "validationModel": "qwen3.5:27b",
+    "validationModel": "qwen3.8-27b",
     "thinking": false
   }
 }

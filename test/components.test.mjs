@@ -17,25 +17,25 @@ import {inventoryDigest} from '../src/shared/artifacts.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url)),example=path.join(root,'examples/minimal');
 const inputs=()=>({source:extractFeatures(path.join(example,'source.json')),bundle:extractFeatures(path.join(example,'bundle.json'))});
-const config={recovery:{neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:1},graph:{siblingWindow:0,includeContainment:false}};
+const config={recovery:{minFeatures:10,neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:1},graph:{siblingWindow:0,includeContainment:false}};
 const mock=()=>({config:{provider:'deterministic-test'},async embed(xs){return xs.map(()=>[1,1])},async validate({source,bundle}){return {verdict:/function h\(/.test(bundle.code)&&/function helper\(/.test(source.code)?'accept':'reject'}}});
 
-test('POG inventory preserves own-body counting and establishes one exact anchor',()=>{
+test('POG inventory preserves own-body counting and admits both eligible anchors by default',()=>{
  const {source,bundle}=inputs(),a=identifyAnchors(source,bundle);
- assert.equal(a.matches.length,1);assert.equal(source.functions.find(f=>f.name==='anchor').propertyOperations,10);
+ assert.equal(a.options.minFeatures,1);assert.equal(a.matches.length,2);assert.equal(identifyAnchors(source,bundle,{minFeatures:10}).matches.length,1);assert.equal(source.functions.find(f=>f.name==='anchor').propertyOperations,10);
  assert.equal(identifyAnchors(source,bundle,{minFeatures:11}).matches.length,0);
  assert.throws(()=>identifyAnchors(source,bundle,{minFeatures:0}),/minFeatures/);
  assert.throws(()=>identifyAnchors(source,bundle,{featureMetric:'properties'}),/featureMetric/);
 });
 test('library identification honors required distinct anchor count and preserves versions',()=>{
  const {source,bundle}=inputs();assert.equal(identifyLibraries(source,bundle,{minAnchors:1}).libraries[0].detected,true);
- assert.equal(identifyLibraries(source,bundle,{minAnchors:2}).libraries[0].detected,false);
+ assert.equal(identifyLibraries(source,bundle,{minAnchors:3}).libraries[0].detected,false);
  const extra=structuredClone(bundle.units[0]);extra.id='second-chunk';
  const repeated=extractFeatures({files:[bundle.units[0],extra]});
- const libs=identifyLibraries(source,repeated,{minAnchors:2});assert.equal(libs.libraries[0].matchedAnchorFunctions,1);assert.equal(libs.libraries[0].detected,false);
+ const libs=identifyLibraries(source,repeated,{minAnchors:3});assert.equal(libs.libraries[0].matchedAnchorFunctions,2);assert.equal(libs.libraries[0].detected,false);
  const versions=extractFeatures({files:[...source.units,...source.units.map(u=>({...u,id:u.id+'v2',library:{...u.library,version:'2.0.0'}}))]});
  assert.equal(identifyLibraries(versions,bundle,{minAnchors:1}).libraries.filter(x=>x.detected).length,2);
- assert.equal(identifyAnchors(versions,bundle).matches.length,2);
+ assert.equal(identifyAnchors(versions,bundle).matches.length,4);
 });
 test('unparseable inputs remain diagnosed rather than fabricating features',()=>{
  const i=extractFeatures({files:[{path:'bad.js',code:'function {'}]});assert.equal(i.functions.length,0);assert.equal(i.diagnostics[0].kind,'parse-error');
@@ -70,11 +70,11 @@ test('complete pipeline recovers imported helper with model decisions and no ora
  assert(!local.recovery.promotions.some(p=>p.sourceId===helper.id));
 });
 test('library gating and validation budgets are explicit terminal states',async()=>{
- const {source,bundle}=inputs();const gated=await runPipeline({source,bundle,config:{...config,recovery:{neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,libraryGate:true,minAnchors:2}},models:mock()});
+ const {source,bundle}=inputs();const gated=await runPipeline({source,bundle,config:{...config,recovery:{minFeatures:10,neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,libraryGate:true,minAnchors:2}},models:mock()});
  assert.equal(gated.recovery.promotions.length,0);assert.equal(gated.recovery.stats.validationCalls,0);
- const ungated=await runPipeline({source,bundle,config:{...config,recovery:{neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:2}},models:mock()});
+ const ungated=await runPipeline({source,bundle,config:{...config,recovery:{minFeatures:10,neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:2}},models:mock()});
  assert(ungated.recovery.promotions.length>0,'default recovery must admit supplied libraries below the identification threshold');
- const r=await runPipeline({source,bundle,config:{...config,recovery:{neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:1,maxValidationCalls:1}},models:mock()});
+ const r=await runPipeline({source,bundle,config:{...config,recovery:{minFeatures:10,neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:1,maxValidationCalls:1}},models:mock()});
  assert.equal(r.recovery.status,'budget-exhausted');assert.equal(r.recovery.stats.validationCalls,1);
 });
 test('invalid validator output does not become a recovered identity',async()=>{
@@ -153,7 +153,7 @@ test('library artifacts preserve zero-evidence candidates and reject incompatibl
  const {source,bundle}=inputs();const zero=identifyLibraries(source,bundle,{minFeatures:100,minAnchors:1});
  assert.equal(zero.libraries.length,1);assert.equal(zero.libraries[0].matchedAnchorFunctions,0);assert.equal(zero.libraries[0].detected,false);
  const p=preparePipeline({source,bundle,config});
- await assert.rejects(recoverFunctions({source,bundle,...p,config:{libraryGate:true,minAnchors:2},models:mock()}),/Library options disagree/);
+ await assert.rejects(recoverFunctions({source,bundle,...p,config:{...config.recovery,libraryGate:true,minAnchors:2},models:mock()}),/Library options disagree/);
 });
 const protocols={
  rspack:`(self['rspackChunkdemo']=[]).push([[1],{17:(m,x,q)=>{function target(){}q.d(x,{go:()=>target})},23:(m,x,q)=>{var lib=q(17);function caller(){lib.go()}}}])`,
@@ -173,10 +173,10 @@ test('cross-chunk propagation is enabled by default and can be explicitly disabl
  const helper=source.functions.find(f=>f.name==='helper');
  const local=await runPipeline({source,bundle,config:{...config,recovery:{...config.recovery,crossChunk:false}},models:mock()});
  assert(!local.recovery.promotions.some(p=>p.sourceId===helper.id));
- const enabled=await runPipeline({source,bundle,config:{...config,recovery:{neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:1}},models:mock()});
+ const enabled=await runPipeline({source,bundle,config:{...config,recovery:{minFeatures:10,neighborhoodOrder:'bundle-first',oneBundlePerSource:false,astBeforeRanking:false,minAnchors:1}},models:mock()});
  assert(enabled.recovery.promotions.some(p=>p.sourceId===helper.id&&p.kind==='model-recovered'));
  const repeats=extractFeatures({files:[...bundle.units,...bundle.units.map(u=>({...u,id:u.id+'-copy',environment:'copy'}))]});
- assert.equal(identifyAnchors(source,repeats).matches.length,2);
+ assert.equal(identifyAnchors(source,repeats).matches.length,4);
 });
 
 test('external connectivity selector uses the same neighborhoods without models or minification gates',async()=>{

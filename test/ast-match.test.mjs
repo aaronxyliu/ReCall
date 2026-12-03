@@ -22,7 +22,7 @@ test('dynamic scope and unsupported input fall through',()=>{
 });
 test('AST acceptance bypasses HTTP; mismatch invokes model with separate provenance',async()=>{
  const previous=globalThis.fetch;let calls=0;
- globalThis.fetch=async(url)=>{calls++;return {ok:true,json:async()=>url.endsWith('/tags')?{models:[{name:'qwen3-embedding:0.6b',digest:'e'},{name:'qwen3.5:27b',digest:'v'}]}:{message:{content:'F'}}};};
+ globalThis.fetch=async(url)=>{calls++;return {ok:true,json:async()=>url.endsWith('/tags')?{models:[{name:'qwen3-embedding:0.6b',digest:'e'},{name:'qwen3.8-27b',digest:'v'}]}:{message:{content:'F'}}};};
  try{
   const client=createModelClient({astFirst:true});
   const accepted=await client.validate({source:{code:'function(x){return x+1}'},bundle:{code:'function(y){return y+1}'}});

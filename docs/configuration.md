@@ -7,8 +7,8 @@ Precedence is built-in defaults → configuration file → explicit CLI override
 | Section | Main settings and defaults |
 |---|---|
 | `inputs` | `references:null`, `catalog:null`, `cacheDir:null`, `registry:"https://registry.npmjs.org"`, `offline:false`, `timeoutMs:300000`, `maxFiles:20000`, `maxBytes:1073741824` |
-| `recovery` | `minFeatures:10`, `featureMetric:"propertyOperations"`, `minAnchors:3`, `uniqueBundle:false`, `libraryGate:false`, `topK:3`, `neighborhoodOrder:"source-first"`, `oneBundlePerSource:true`, `astBeforeRanking:true`, `matchEdgeRoles:true`, `radius:1`, `crossChunk:true`, `minSimilarity:-1`, `sourceRepresentation:"minified"`, `maxCodeCharacters:18000`, `maxRounds:1000`, `maxValidationCalls:null` |
-| `models` | `endpoint:"http://127.0.0.1:11434"`, `embeddingModel:"qwen3-embedding:0.6b"`, `validationModel:"qwen3.5:27b"`, `thinking:false`, `temperature:0`, `seed:42`, `numCtx:16384`, `numPredict:384`, `embeddingBatch:12`, `timeoutMs:300000`, `keepAlive:"60m"`, `cacheDir:null`, `systemPrompt:null` |
+| `recovery` | `minFeatures:1`, `featureMetric:"propertyOperations"`, `minAnchors:3`, `uniqueBundle:false`, `libraryGate:false`, `topK:3`, `neighborhoodOrder:"source-first"`, `oneBundlePerSource:true`, `astBeforeRanking:true`, `matchEdgeRoles:true`, `radius:1`, `crossChunk:true`, `minSimilarity:-1`, `sourceRepresentation:"minified"`, `maxCodeCharacters:18000`, `maxRounds:1000`, `maxValidationCalls:null` |
+| `models` | `endpoint:"http://127.0.0.1:11434"`, `embeddingModel:"qwen3-embedding:0.6b"`, `validationModel:"qwen3.8-27b"`, `thinking:false`, `temperature:0`, `seed:42`, `numCtx:16384`, `numPredict:384`, `embeddingBatch:12`, `timeoutMs:300000`, `keepAlive:"60m"`, `cacheDir:null`, `systemPrompt:null` |
 | `graph` | `useModules:true`, `siblingWindow:2`, `includeContainment:true` |
 | `modules` | `followDependencies:true`, `valueLimit:64`, `eventLimit:50000000`, `maxFiles:20000`, `maxBytes:1073741824` |
 | `bundler` | `hint:null` |
@@ -78,6 +78,8 @@ runs also persist pending in-round proposals approximately every two minutes.
 
 ### Known-reference experiment configuration
 
+The recommended profile for supplied references is `known-reference.config.json`. Existing commands using `fast-validation.config.json` load the same profile through a compatibility alias.
+
 Use [examples/known-reference.config.json](../examples/known-reference.config.json)
 with explicit source and bundle manifests to match the recovery settings of the
 2026-11-10 cross-chunk simulation. It disables the library-identification gate
@@ -92,7 +94,7 @@ node bin/recall.mjs run --source-manifest /path/to/source.json \
   --config examples/known-reference.config.json --out outputs/known-reference
 ```
 
-The profile uses real `qwen3-embedding:0.6b` embeddings and real `qwen3.5:27b`
+The profile uses real `qwen3-embedding:0.6b` embeddings and real `qwen3.8-27b`
 validation through Ollama. Simulation replaced only model validation with GT
 decisions; it did not replace embeddings, POG anchors, or AST prechecks. Therefore
 this profile aligns settings, not guaranteed scores. Use identical source bytes,
@@ -109,7 +111,7 @@ configuration change.
 ### Relationship pruning before model validation
 
 Recovery always uses `recovery.matchEdgeRoles:true` (see
-[examples/fast-validation.config.json](../examples/fast-validation.config.json))
+[examples/known-reference.config.json](../examples/known-reference.config.json))
 and requires one currently accepted parent pair supporting the same relationship
 kind **and direction** on source and bundle sides. A source callee of an anchor,
 for example, is compatible with a bundle callee of the corresponding anchor; a
